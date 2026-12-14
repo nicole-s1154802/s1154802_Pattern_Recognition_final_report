@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EEB532 Pattern Recognition final project report template for cat and dog image generation with DCGAN.">
+  <title>Cat and Dog Image Generation with DCGAN | EEB532 Final Project</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f5;
+      --white: #fffefa;
+      --ink: #172924;
+      --muted: #455b52;
+      --line: #d6dfd6;
+      --accent: #27634d;
+      --accent-light: #e9f1e8;
+      --sidebar: #152d27;
+      --on-dark: #eaf4eb;
+      --dark-muted: #baccc0;
+      --sidebar-width: 16rem;
+      --serif: Georgia, 'Times New Roman', serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 var(--sans); }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: .14em; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25rem; }
+    .skip { position: fixed; z-index: 5; top: 1rem; left: 1rem; padding: .5rem 1rem; background: var(--white); transform: translateY(-200%); }
+    .skip:focus { transform: translateY(0); }
+    h1, h2, h3, p, ul, ol, dl, figure { margin: 0; }
+    h1, h2, .result h3 { font-family: var(--serif); line-height: 1.1; }
+    h1 { font-size: clamp(2.65rem, 5.2vw, 5.1rem); letter-spacing: -.055em; max-width: 14em; }
+    h1 em { display: inline-block; color: var(--accent); font-weight: 400; }
+    h2 { font-size: clamp(2rem, 3.6vw, 3.05rem); letter-spacing: -.037em; margin-bottom: 1.12rem; }
+    h3 { font-size: 1.075rem; line-height: 1.38; }
+    p + p { margin-top: .85rem; }
+    [hidden] { display: none !important; }
+
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width);
+      display: flex; flex-direction: column; overflow-y: auto;
+      padding: 1.75rem 1.3rem; background: var(--sidebar); color: var(--on-dark);
+    }
+    .sidebar a { color: inherit; }
+    .brand { display: flex; gap: .85rem; align-items: center; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; flex: none; border-radius: .65rem; background: #c7ddc3; color: var(--sidebar); font: 700 .84rem var(--sans); letter-spacing: .035em; }
+    .brand strong, .brand small { display: block; }
+    .brand strong { font-size: .96rem; }
+    .brand small { color: var(--dark-muted); font-size: .79rem; }
+    .nav-title { margin: 1.5rem 0 .75rem; padding: 1.25rem .55rem 0; border-top: 1px solid #496159; color: var(--dark-muted); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-list { list-style: none; padding: 0; display: grid; gap: .12rem; }
+    .nav-list a { display: block; padding: .38rem .58rem; border-radius: .3rem; font-size: .89rem; text-decoration: none; }
+    .nav-list a:hover, .nav-list a[aria-current="location"] { background: #304941; }
+    .sidebar-note { margin-top: auto; padding: 1.12rem .55rem 0; color: var(--dark-muted); font-size: .84rem; }
+    .sidebar-note p { padding-top: 1rem; border-top: 1px solid #496159; }
+    .sidebar-note strong { color: var(--on-dark); }
+    .menu-toggle { display: none; }
+    main { margin-left: var(--sidebar-width); }
+    .report { width: min(100% - 5.5rem, 63rem); margin: auto; }
+    section { padding-block: clamp(2.6rem, 5.5vw, 4.6rem); border-bottom: 1px solid var(--line); scroll-margin-top: 1.1rem; }
+    .overview { padding-top: clamp(3rem, 7.3vw, 6.1rem); }
+    .eyebrow { margin-bottom: 1.05rem; color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .lead { max-width: 40rem; margin-top: 1.65rem; font-size: clamp(1.08rem, 2vw, 1.3rem); color: var(--muted); }
+    .meta { display: flex; flex-wrap: wrap; gap: .6rem 1.7rem; margin: 1.6rem 0 1.65rem; font-size: .9rem; }
+    .meta div { display: flex; flex-wrap: wrap; gap: .24rem .5rem; }
+    dt { font-weight: 700; }
+    dd { margin: 0; color: var(--muted); }
+    .note { padding: 1.02rem 1.2rem; border-left: .25rem solid var(--accent); border-radius: 0 .55rem .55rem 0; background: var(--accent-light); }
+    .note p { margin-top: .35rem; }
+    .intro { max-width: 49rem; color: var(--muted); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .panel { padding: 1.1rem 1.25rem; background: var(--white); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel p { margin-top: .45rem; }
+    .tag { color: var(--accent); font-size: .8rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
+    .panel .tag { margin: 0 0 .3rem; }
+    .profile { margin-top: .8rem; }
+    .profile div { padding: .56rem 0; }
+    .profile div + div { border-top: 1px solid var(--line); }
+    .profile dd { overflow-wrap: anywhere; }
+    .panel ul, .steps, .references { padding-left: 1.25rem; }
+    .panel ul { margin-top: .55rem; }
+    li + li { margin-top: .35rem; }
+    .nav-list li + li { margin: 0; }
+    .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; list-style: none; margin: 1.3rem 0; padding: 0; counter-reset: flow; }
+    .flow li { margin: 0; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--accent-light); counter-increment: flow; }
+    .flow li::before { content: counter(flow, decimal-leading-zero); color: var(--accent); font-size: .78rem; font-weight: 750; display: block; }
+    .flow strong { display: block; }
+    .flow span { display: block; font-size: .89rem; color: var(--muted); }
+    .method-details { margin-top: 1.25rem; }
+    .table-wrap { margin-top: .65rem; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: var(--white); }
+    th, td { padding: .68rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    thead th { background: var(--accent-light); }
+    .result-list { display: grid; gap: 1.15rem; margin-top: 1.3rem; }
+    .result { padding: 1.2rem 1.35rem 1.35rem; border: 1px solid var(--line); background: var(--white); border-radius: .65rem; }
+    .result h3 { margin-top: .28rem; font-size: clamp(1.37rem, 2.6vw, 1.8rem); }
+    .result figure { margin-top: .9rem; }
+    .placeholder {
+      min-height: 9rem; display: grid; align-content: center; justify-items: center; gap: .32rem;
+      text-align: center; padding: 1.25rem; border-radius: .42rem; color: var(--muted); border: 1px dashed #9eafa2;
+      background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), #dfE8df calc(12.5% - 1px) 12.5%), #f5f8f2;
+    }
+    .placeholder span { background: #f5f8f2; padding-inline: .45rem; }
+    .placeholder strong { color: var(--ink); }
+    .figure-link { display: block; }
+    .figure-link img { display: block; width: 100%; max-height: 36rem; object-fit: contain; background: #f2f5ef; border-radius: .42rem; }
+    figcaption { margin-top: .65rem; color: var(--muted); font-size: .92rem; }
+    .writeups { display: grid; gap: .8rem; margin-top: 1.25rem; }
+    .steps, .references { margin-top: .65rem; }
+    .steps li { padding: .12rem 0; }
+    pre { overflow-x: auto; padding: .95rem 1.15rem; margin: 1rem 0; border-radius: .55rem; background: var(--sidebar); color: var(--on-dark); }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .87em; overflow-wrap: anywhere; }
+    pre code { overflow-wrap: normal; }
+    .resources { margin-top: 1.2rem; }
+    .resources ul { list-style: none; padding: 0; margin-top: .45rem; display: grid; gap: .3rem; }
+    .resources li { margin: 0; }
+    .resources span { color: var(--muted); }
+    footer { padding: 1.35rem 0 2.65rem; font-size: .88rem; color: var(--muted); }
+    @media (max-width: 63rem) {
+      .report { width: min(100% - 3.5rem, 63rem); }
+      .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 48rem) {
+      .sidebar { position: static; width: auto; display: block; padding: .8rem 1rem; }
+      .sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+      .menu-toggle { display: inline-block; background: transparent; color: inherit; border: 1px solid #82998b; border-radius: .35rem; padding: .43rem .7rem; font: inherit; font-size: .88rem; cursor: pointer; }
+      .nav-title { display: none; }
+      .nav-list { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .75rem; }
+      .sidebar nav[data-collapsed="true"] { display: none; }
+      .sidebar-note { display: none; }
+      main { margin-left: 0; }
+      .report { width: calc(100% - 2rem); }
+    }
+    @media (max-width: 31rem) {
+      .columns { grid-template-columns: 1fr; }
+      .meta div { display: block; }
+      .result { padding: .85rem; }
+    }
+    @media print {
+      .sidebar, .skip { display: none; }
+      main { margin-left: 0; }
+      .report { width: 100%; }
+      section { padding: 1rem 0; break-inside: auto; }
+      h2, h3 { break-after: avoid; }
+      .panel, figure, tr { break-inside: avoid; }
+      pre { white-space: pre-wrap; background: #f1f1f1; color: #182522; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to report</a>
+  <aside class="sidebar" aria-label="Report navigation">
+    <div class="sidebar-top">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true">PR</span>
+        <span><strong>EEB532 Final Project</strong><small>Pattern Recognition</small></span>
+      </a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="report-nav" aria-expanded="true" hidden>Contents</button>
+    </div>
+
+    <nav id="report-nav" aria-label="Report sections">
+      <p class="nav-title">Project report</p>
+      <ol class="nav-list">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#questions">Research questions</a></li>
+        <li><a href="#dataset">Dataset</a></li>
+        <li><a href="#methods">Methodology</a></li>
+        <li><a href="#results">Results &amp; figures</a></li>
+        <li><a href="#discussion">Discussion</a></li>
+        <li><a href="#learning">What I learned</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+        <li><a href="#reproduce">Reproduce</a></li>
+        <li><a href="#references">References</a></li>
+      </ol>
+    </nav>
+
+    <div class="sidebar-note"><p><strong>Individual project</strong><br>Topic 3 · Image Generation</p></div>
+  </aside>
+
+  <main>
+    <article class="report">
+      <section class="overview" id="overview" aria-labelledby="report-title">
+        <p class="eyebrow">Pattern Recognition / Final Project / Topic 3</p>
+        <h1 id="report-title">Cat and dog image generation <em>with DCGAN</em></h1>
+        <p class="lead">How does a Deep Convolutional GAN learn to generate cat and dog images, and how do its outputs change during training?</p>
+        <dl class="meta">
+          <div><dt>Student</dt><dd>[Your name]</dd></div>
+          <div><dt>Student ID</dt><dd>[Your ID]</dd></div>
+          <div><dt>Tools</dt><dd>Python · PyTorch</dd></div>
+        </dl>
+        <div class="note">
+          <strong>About this template</strong>
+          <p>Cat and dog images are the example domain. Replace the bracketed fields with your project details and add figures exported from your own experiment.</p>
+        </div>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title">
+        <p class="eyebrow">Background</p>
+        <h2 id="questions-title">Introduction</h2>
+        <p class="intro">A Deep Convolutional Generative Adversarial Network (DCGAN) learns to generate images through two networks. The generator transforms random latent vectors into images. The discriminator learns to distinguish training images from generated images and supplies a training signal to the generator.</p>
+        <div class="columns">
+          <div class="panel">
+            <p class="tag">Research question 1</p>
+            <h3>How do samples change during training?</h3>
+            <p>Compare early, middle, and late checkpoints using the same latent vectors. Look for changes in structure, detail, and visual consistency.</p>
+          </div>
+          <div class="panel">
+            <p class="tag">Research question 2</p>
+            <h3>How diverse are the final samples?</h3>
+            <p>Look for variation in appearance and pose, repeated outputs, and visible artifacts across a set of randomly generated images.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="dataset" aria-labelledby="dataset-title">
+        <p class="eyebrow">Data</p>
+        <h2 id="dataset-title">Dataset and preparation</h2>
+        <p class="intro">Describe the image collection you used and what the model actually received after preprocessing.</p>
+        <div class="columns">
+          <div class="panel">
+            <h3>Data profile</h3>
+            <dl class="profile">
+              <div><dt>Source and license</dt><dd>[Dataset name, URL, and usage terms]</dd></div>
+              <div><dt>Training images</dt><dd>[Cat count, dog count, and total after filtering]</dd></div>
+              <div><dt>Model input</dt><dd>[Channels, height, and width used in the run]</dd></div>
+            </dl>
+          </div>
+          <div class="panel">
+            <h3>Preprocessing</h3>
+            <ul>
+              <li>[Describe image filtering and color conversion.]</li>
+              <li>[Record the resize, crop, and augmentation settings you used.]</li>
+              <li>[State how you normalized the images and how you restored the display range.]</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="methods" aria-labelledby="methods-title">
+        <p class="eyebrow">Approach</p>
+        <h2 id="methods-title">Methodology</h2>
+        <ol class="flow" aria-label="Experimental workflow">
+          <li><strong>Prepare data</strong><span>Load and transform images</span></li>
+          <li><strong>Train DCGAN</strong><span>Alternate discriminator and generator updates</span></li>
+          <li><strong>Save samples</strong><span>Reuse latent vectors across checkpoints</span></li>
+          <li><strong>Review outputs</strong><span>Compare visual quality and diversity</span></li>
+        </ol>
+        <div class="columns">
+          <div class="panel">
+            <h3>Generator and latent vectors</h3>
+            <p>In the reference PyTorch DCGAN, the generator maps a random vector <code>z</code> to an image through transposed convolutions. Report the latent dimension, upsampling layers, output activation, and image shape for your implementation.</p>
+          </div>
+          <div class="panel">
+            <h3>Discriminator and adversarial loss</h3>
+            <p>The discriminator is trained to score real images as real and detached generated images as fake. During the generator update, generated images receive the real target so the generator learns to increase the discriminator's score. Report the loss used in your code.</p>
+          </div>
+        </div>
+        <div class="method-details">
+          <h3>Training configuration</h3>
+          <div class="table-wrap">
+            <table aria-label="Training configuration">
+              <thead><tr><th scope="col">Setting</th><th scope="col">Value used</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Latent dimension and image size</th><td>[Actual values]</td></tr>
+                <tr><th scope="row">Epochs and batch size</th><td>[Actual values]</td></tr>
+                <tr><th scope="row">Optimizers and learning rates</th><td>[Generator and discriminator settings]</td></tr>
+                <tr><th scope="row">Random seed and checkpoints</th><td>[Seed and epochs or steps used for figures]</td></tr>
+                <tr><th scope="row">Implementation</th><td>[Repository version and edited files or notebook cells]</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="results" aria-labelledby="results-title">
+        <p class="eyebrow">Results</p>
+        <h2 id="results-title">Results and analysis</h2>
+        <p class="intro">Use training images as a visual reference, then compare generated samples across checkpoints. Connect each figure to a research question and explain the evidence in its caption.</p>
+        <div class="result-list">
+          <article class="result" id="figure-01">
+            <p class="tag">Figure 1 · Training data</p>
+            <h3>What does the model learn from?</h3>
+            <figure>
+              <div class="placeholder" data-figure="trainingSamples"><span><strong>Add a training-image grid</strong></span><span>Use real images after preprocessing.</span></div>
+              <figcaption>[Describe the displayed sample selection and any patterns in pose, color, or background.]</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-02">
+            <p class="tag">Figure 2 · Research question 1</p>
+            <h3>How do the same latent inputs change across checkpoints?</h3>
+            <figure>
+              <div class="placeholder" data-figure="trainingProgress"><span><strong>Add a fixed-latent comparison</strong></span><span>Place early, middle, and late outputs in the same order.</span></div>
+              <figcaption>[Name the checkpoints and describe visible changes in structure and detail. Cite the relevant rows or columns.]</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-03">
+            <p class="tag">Figure 3 · Training behavior</p>
+            <h3>How do generator and discriminator losses change?</h3>
+            <figure>
+              <div class="placeholder" data-figure="trainingLoss"><span><strong>Add generator and discriminator loss curves</strong></span><span>Label the loss series and the epoch or step axis.</span></div>
+              <figcaption>[Describe the observed loss trends and compare them with generated samples from corresponding checkpoints.]</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-04">
+            <p class="tag">Figure 4 · Research question 2</p>
+            <h3>How varied are the samples from the selected checkpoint?</h3>
+            <figure>
+              <div class="placeholder" data-figure="finalSamples"><span><strong>Add a generated-image grid</strong></span><span>Use outputs from the selected checkpoint and fresh random latent inputs.</span></div>
+              <figcaption>[Identify the checkpoint, describe the sampling procedure, and discuss the observed diversity.]</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-05">
+            <p class="tag">Figure 5 · Limitations</p>
+            <h3>Where does the generator struggle?</h3>
+            <figure>
+              <div class="placeholder" data-figure="failureCases"><span><strong>Add representative failure cases</strong></span><span>Show examples of artifacts or repeated outputs found in your run.</span></div>
+              <figcaption>[Identify the selected examples, describe the defects, and distinguish observations from possible causes.]</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section id="discussion" aria-labelledby="discussion-title">
+        <h2 id="discussion-title">Discussion</h2>
+        <div class="writeups">
+          <div class="panel"><h3>Training progression</h3><p>[Answer research question 1 with evidence from Figures 2 and 3. Identify an observed change and state when it occurred.]</p></div>
+          <div class="panel"><h3>Image quality and diversity</h3><p>[Answer research question 2 using Figures 4 and 5. Explain which outputs look plausible, which repeat, and how those examples were selected.]</p></div>
+          <div class="panel"><h3>Training instability and limits</h3><p>[Explain any observed oscillation, low diversity, or visible artifacts. Discuss what the evidence supports and what is still uncertain. Note any limitations of the dataset, run, or evaluation.]</p></div>
+        </div>
+      </section>
+
+      <section id="learning" aria-labelledby="learning-title">
+        <h2 id="learning-title">What I learned</h2>
+        <div class="columns">
+          <div class="panel"><h3>Reading the code</h3><p>[Identify the file or notebook cell that helped you understand the separate generator and discriminator updates.]</p></div>
+          <div class="panel"><h3>Interpreting the experiment</h3><p>[Describe one practical lesson about tracking samples with fixed latent inputs or comparing sample diversity and training curves.]</p></div>
+        </div>
+      </section>
+
+      <section id="conclusion" aria-labelledby="conclusion-title">
+        <h2 id="conclusion-title">Conclusion</h2>
+        <div class="note"><p>[Summarize your two main findings, link them to your figures, and state the most important limitation.]</p></div>
+      </section>
+
+      <section id="reproduce" aria-labelledby="reproduce-title">
+        <p class="eyebrow">Code</p>
+        <h2 id="reproduce-title">Code and reproducibility</h2>
+        <p class="intro">Record software versions, the dataset directory layout, and the steps used to regenerate your figures. For a notebook, give its filename and the cell order.</p>
+        <ol class="steps">
+          <li>[Describe how to obtain the dataset and prepare its folders.]</li>
+          <li>[Fill in your working installation and training commands.]</li>
+          <li>[Specify how to load the chosen checkpoint, sample images, and save the results.]</li>
+        </ol>
+        <pre><code># Replace this block with the commands you ran.
+[Install dependencies]
+[Train the DCGAN]
+[Generate the images and figures]</code></pre>
+        <div class="panel resources">
+          <h3>Submission materials</h3>
+          <ul>
+            <li><span data-resource="repository">GitHub repository and README · [Add link]</span></li>
+            <li><span data-resource="slides">Presentation slides · [Add link]</span></li>
+            <li><span data-resource="video">Demonstration video · [Add link]</span></li>
+            <li><span data-resource="supportingPaper">Supporting paper(s) · [Add link]</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="references" aria-labelledby="references-title">
+        <h2 id="references-title">References and individual contribution</h2>
+        <ol class="references">
+          <li>Radford, A., Metz, L., and Chintala, S. <a href="https://arxiv.org/abs/1511.06434">Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks</a>.</li>
+          <li>PyTorch <a href="https://github.com/pytorch/examples/tree/main/dcgan">DCGAN example implementation</a> and <a href="https://docs.pytorch.org/tutorials/beginner/dcgan_faces_tutorial.html">DCGAN tutorial</a>.</li>
+          <li>[Dataset citation, additional sources, and credits for reused code.]</li>
+        </ol>
+        <div class="panel resources">
+          <h3>My individual contribution</h3>
+          <p>[Explain what you reused, what you changed or added, which experiments you ran, and where the changes appear in your repository.]</p>
+        </div>
+      </section>
+
+      <footer>EEB532 Pattern Recognition · <a href="https://isackf.github.io/oseeb310-final-report-page/">Report layout reference by Isack Farady</a></footer>
+    </article>
+  </main>
+
+  <script>
+    // Add relative image paths or HTTPS URLs here. Leave unused entries empty.
+    // Example: finalSamples: "figures/04_generated_samples.png"
+    const figureFiles = {
+      trainingSamples: "",
+      trainingProgress: "",
+      trainingLoss: "",
+      finalSamples: "",
+      failureCases: "",
+    };
+
+    // Add links or paths to files in your repository.
+    const materialLinks = {
+      repository: "",
+      slides: "",
+      video: "",
+      supportingPaper: "",
+    };
+
+    for (const placeholder of document.querySelectorAll("[data-figure]")) {
+      const path = figureFiles[placeholder.dataset.figure];
+      if (!path) continue;
+
+      const title = placeholder.closest(".result").querySelector("h3").textContent;
+      const link = document.createElement("a");
+      const img = document.createElement("img");
+
+      link.href = path;
+      link.className = "figure-link";
+      link.setAttribute("aria-label", "View full-size figure: " + title);
+      img.alt = placeholder.querySelector("strong").textContent.replace(/^Add (a |an )?/i, "");
+      img.decoding = "async";
+
+      img.addEventListener("load", () => {
+        link.append(img);
+        placeholder.replaceWith(link);
+      }, { once: true });
+
+      img.addEventListener("error", () => {
+        placeholder.lastElementChild.textContent = "Image unavailable. Check the configured path.";
+      }, { once: true });
+
+      img.src = path;
+    }
+
+    for (const label of document.querySelectorAll("[data-resource]")) {
+      const url = materialLinks[label.dataset.resource];
+      if (!url) continue;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.textContent = label.textContent.split(" · ")[0];
+      label.replaceWith(link);
+    }
+
+    const nav = document.getElementById("report-nav");
+    const menu = document.getElementById("menu-toggle");
+    const mobile = window.matchMedia("(max-width: 48rem)");
+    const navLinks = [...nav.querySelectorAll("a")];
+
+    function setMenu(open) {
+      nav.dataset.collapsed = String(!open);
+      menu.setAttribute("aria-expanded", String(open));
+    }
+
+    function highlightSection() {
+      const target = window.location.hash || "#overview";
+      for (const link of navLinks) {
+        if (link.hash === target) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+
+    menu.hidden = false;
+    setMenu(!mobile.matches);
+    mobile.addEventListener("change", () => setMenu(!mobile.matches));
+    menu.addEventListener("click", () => setMenu(nav.dataset.collapsed === "true"));
+
+    nav.addEventListener("click", (event) => {
+      if (mobile.matches && event.target.closest("a")) setMenu(false);
+    });
+
+    window.addEventListener("hashchange", highlightSection);
+    highlightSection();
+  </script>
+</body>
+</html>
